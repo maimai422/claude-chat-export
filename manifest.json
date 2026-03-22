@@ -1,0 +1,17 @@
+{
+  "name": "Claude 对话导出工具",
+  "short_name": "对话导出",
+  "description": "将 Claude conversation.json 转换为可浏览、可导出的对话记录",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFF8F0",
+  "theme_color": "#D4A0A0",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23FFF8F0'/><text x='50' y='62' text-anchor='middle' font-size='50'>💬</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

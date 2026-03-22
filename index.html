@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#D4A0A0">
+  <title>Claude 对话导出工具</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ========== 上传页 ========== -->
+  <div id="view-upload" class="view active">
+    <div class="upload-container">
+      <div class="upload-logo">💬</div>
+      <h1 class="upload-title">Claude 对话导出工具</h1>
+      <p class="upload-desc">上传你的 <code>conversations.json</code> 文件<br>浏览、搜索、导出你的所有对话</p>
+      <label class="upload-btn" for="file-input">
+        <span class="upload-btn-icon">📂</span>
+        选择文件
+      </label>
+      <input type="file" id="file-input" accept=".json" hidden>
+      <p class="upload-hint">文件仅在本地处理，不会上传到任何服务器</p>
+    </div>
+  </div>
+
+  <!-- ========== 主界面（列表 + 标签页） ========== -->
+  <div id="view-main" class="view">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <h2 class="topbar-title">我的对话</h2>
+      <div class="topbar-actions">
+        <button id="btn-settings" class="icon-btn" title="设置">⚙️</button>
+        <button id="btn-reload" class="icon-btn" title="重新加载文件">🔄</button>
+      </div>
+    </header>
+
+    <!-- 搜索栏 -->
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" placeholder="搜索对话内容..." autocomplete="off">
+      <button id="search-clear" class="search-clear" hidden>&times;</button>
+    </div>
+    <div class="search-mode-bar">
+      <button class="search-chip active" data-mode="content">搜索内容</button>
+      <button class="search-chip" data-mode="title">搜索标题</button>
+    </div>
+
+    <!-- 标签页 -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="list">对话列表</button>
+      <button class="tab" data-tab="stats">聊天统计</button>
+    </nav>
+
+    <!-- 对话列表 -->
+    <div id="tab-list" class="tab-content active">
+      <div class="list-toolbar">
+        <label class="select-all-label">
+          <input type="checkbox" id="select-all"> 全选
+        </label>
+        <button id="btn-export-selected" class="btn-sm" disabled>导出选中</button>
+        <button id="btn-export-all" class="btn-sm">导出全部</button>
+      </div>
+      <div id="conversation-list" class="conversation-list"></div>
+    </div>
+
+    <!-- 统计页 -->
+    <div id="tab-stats" class="tab-content">
+      <div class="stats-section">
+        <h3 class="stats-heading">每日聊天强度</h3>
+        <div class="chart-nav">
+          <button id="chart-prev" class="icon-btn">‹</button>
+          <span id="chart-month-label" class="chart-month-label"></span>
+          <button id="chart-next" class="icon-btn">›</button>
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-daily"></canvas>
+        </div>
+        <div id="chart-tooltip" class="chart-tooltip" hidden></div>
+      </div>
+      <div class="stats-section">
+        <h3 class="stats-heading">高频词语</h3>
+        <div id="word-cloud" class="word-cloud"></div>
+      </div>
+      <div class="stats-section">
+        <h3 class="stats-heading">总览</h3>
+        <div id="stats-overview" class="stats-overview"></div>
+      </div>
+    </div>
+
+    <!-- 搜索结果 -->
+    <div id="tab-search" class="tab-content">
+      <div id="search-results" class="search-results"></div>
+    </div>
+  </div>
+
+  <!-- ========== 聊天浏览页 ========== -->
+  <div id="view-chat" class="view">
+    <header class="topbar">
+      <button id="btn-back" class="icon-btn">←</button>
+      <div class="topbar-chat-info">
+        <h2 id="chat-title" class="topbar-title"></h2>
+        <span id="chat-meta" class="topbar-meta"></span>
+      </div>
+      <button id="btn-export-single" class="icon-btn" title="导出此对话">📥</button>
+    </header>
+    <div id="chat-messages" class="chat-messages"></div>
+  </div>
+
+  <!-- ========== 设置页 ========== -->
+  <div id="view-settings" class="view">
+    <header class="topbar">
+      <button id="btn-back-settings" class="icon-btn">←</button>
+      <h2 class="topbar-title">设置</h2>
+      <button id="btn-save-settings" class="btn-sm">保存</button>
+    </header>
+    <div class="settings-body">
+      <!-- 人类头像和名字 -->
+      <div class="settings-card">
+        <h3 class="settings-label">「我」的设置</h3>
+        <div class="avatar-setting">
+          <div class="avatar-preview" id="avatar-human-preview">🧑</div>
+          <div class="avatar-actions">
+            <label class="btn-sm btn-outline" for="avatar-human-upload">上传头像</label>
+            <input type="file" id="avatar-human-upload" accept="image/*" hidden>
+            <button class="btn-sm btn-outline" id="btn-human-preset">预设头像</button>
+          </div>
+        </div>
+        <div id="human-preset-picker" class="preset-picker" hidden>
+          <span class="preset-option" data-emoji="🧑">🧑</span>
+          <span class="preset-option" data-emoji="👩">👩</span>
+          <span class="preset-option" data-emoji="👧">👧</span>
+          <span class="preset-option" data-emoji="🐱">🐱</span>
+          <span class="preset-option" data-emoji="🌸">🌸</span>
+          <span class="preset-option" data-emoji="🦊">🦊</span>
+          <span class="preset-option" data-emoji="🐰">🐰</span>
+          <span class="preset-option" data-emoji="💖">💖</span>
+        </div>
+        <label class="settings-field">
+          <span>名字</span>
+          <input type="text" id="input-human-name" placeholder="我" maxlength="20">
+        </label>
+      </div>
+
+      <!-- Claude 头像和名字 -->
+      <div class="settings-card">
+        <h3 class="settings-label">「Claude」的设置</h3>
+        <div class="avatar-setting">
+          <div class="avatar-preview" id="avatar-claude-preview">🤖</div>
+          <div class="avatar-actions">
+            <label class="btn-sm btn-outline" for="avatar-claude-upload">上传头像</label>
+            <input type="file" id="avatar-claude-upload" accept="image/*" hidden>
+            <button class="btn-sm btn-outline" id="btn-claude-preset">预设头像</button>
+          </div>
+        </div>
+        <div id="claude-preset-picker" class="preset-picker" hidden>
+          <span class="preset-option" data-emoji="🤖">🤖</span>
+          <span class="preset-option" data-emoji="✨">✨</span>
+          <span class="preset-option" data-emoji="🌟">🌟</span>
+          <span class="preset-option" data-emoji="🦋">🦋</span>
+          <span class="preset-option" data-emoji="🎀">🎀</span>
+          <span class="preset-option" data-emoji="🍡">🍡</span>
+          <span class="preset-option" data-emoji="🐾">🐾</span>
+          <span class="preset-option" data-emoji="💫">💫</span>
+        </div>
+        <label class="settings-field">
+          <span>名字</span>
+          <input type="text" id="input-claude-name" placeholder="Claude" maxlength="20">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知 -->
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
